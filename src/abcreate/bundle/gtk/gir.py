@@ -18,7 +18,7 @@ log = logging.getLogger("gir")
 
 
 class Gir(BaseXmlModel):
-    lib_dir: Optional[str] = attr(default="@executable_path/../Frameworks")
+    lib_dir: Optional[str] = attr(default="@rpath")
     command: Optional[str] = attr(default="g-ir-compiler")
 
     def _compile(self, source_path: Path, target_path: Path):

@@ -54,9 +54,7 @@ class Gtk3(BaseXmlModel):
         def modify_func(text, file) -> None:
             for line in text.splitlines(keepends=True):
                 if match := re.match(r'".+(im-.+\.so)"', line):
-                    # TODO: this probably needs to be @rpath in cases where an app calls a bundled
-                    # Python that needs to be able reach these
-                    file.write(f'"@executable_path/../Frameworks/{match.group(1)}"\n')
+                    file.write(f'"@rpath/{match.group(1)}"\n')
                 else:
                     file.write(line)
 

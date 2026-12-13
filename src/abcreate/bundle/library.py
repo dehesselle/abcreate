@@ -72,6 +72,15 @@ class Library(BaseXmlModel):
 
                     # adjust install names
                     linked_object = LinkedObject(target_path)
+                    linked_object.clear_rpath()
+                    # construct the desired install_name but only update if it
+                    # differs from what is already there
+                    if current_install_name := linked_object.install_name:
+                        desired_install_name = (
+                            Path("@rpath") / target_path.relative_to(target_dir)
+                        ).as_posix()
+                        if current_install_name != desired_install_name:
+                            linked_object.install_name = desired_install_name
                     loader_path = Path("@loader_path")
                     if not flatten:
                         # take care of nested directory structure
@@ -79,8 +88,9 @@ class Library(BaseXmlModel):
                             len(path_relative_to(source_path, "lib").parts) - 1
                         ):
                             loader_path /= ".."
+                    linked_object.add_rpath(loader_path.as_posix())
                     linked_object.change_dependent_install_names(
-                        loader_path, target_dir
+                        Path("@rpath"), target_dir
                     )
             else:
                 log.error(f"cannot locate {self.source_path}")

@@ -165,11 +165,14 @@ class LinkedObject:
             if matched_library := next(
                 (_ for _ in libraries if dependent_library.name in _.name), None
             ):
+                desired_install_name = install_name / matched_library.relative_to(
+                    lib_dir
+                )
+                if dependent_library == desired_install_name:
+                    # nothing to do if the reference is already correct
+                    continue
                 self._install_name_tool(
-                    "-change {} {}".format(
-                        dependent_library,
-                        install_name / path_relative_to(matched_library, "Frameworks"),
-                    )
+                    f"-change {dependent_library} {desired_install_name}"
                 )
 
     def clear_rpath(self):

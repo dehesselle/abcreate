@@ -62,8 +62,11 @@ class Executable(BaseXmlModel):
                 # adjust install names
                 frameworks_dir = bundle_dir / "Contents" / "Frameworks"
                 linked_object = LinkedObject(target_path)
+                # we clear all and set one rpath of our own
+                linked_object.clear_rpath()
+                linked_object.add_rpath("@executable_path/../Frameworks")
                 linked_object.change_dependent_install_names(
-                    Path("@executable_path/../Frameworks"),
+                    Path("@rpath"),
                     frameworks_dir,
                 )
         else:
