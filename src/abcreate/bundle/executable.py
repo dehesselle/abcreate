@@ -9,7 +9,7 @@ from typing import Optional
 
 from pydantic_xml import BaseXmlModel, attr
 
-from abcreate.util.linkedobject import LinkedObject
+from abcreate.linkedobject import LinkedObject
 
 from .library import Library
 

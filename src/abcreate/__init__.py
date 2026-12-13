@@ -7,8 +7,8 @@ import logging
 from pathlib import Path
 
 from abcreate.bundle.errors import BundleValidationError
-from abcreate.util.cli import setup_cli
-from abcreate.util.log import logstats, setup_logging
+from abcreate.cli import setup_cli
+from abcreate.log import logstats, setup_logging
 
 log = logging.getLogger("main")
 

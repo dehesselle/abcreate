@@ -8,7 +8,8 @@ from shutil import copy
 
 from pydantic_xml import BaseXmlModel
 
-from abcreate.util.linkedobject import LinkedObject, path_relative_to
+from abcreate.path import path_relative_to
+from abcreate.linkedobject import LinkedObject
 
 log = logging.getLogger("library")
 

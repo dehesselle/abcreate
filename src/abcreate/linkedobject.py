@@ -11,8 +11,6 @@ from shutil import copy
 from tempfile import TemporaryDirectory
 from typing import Dict, List, Set
 
-from .path import path_relative_to
-
 log = logging.getLogger("linkedobj")
 
 

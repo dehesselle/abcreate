@@ -5,7 +5,7 @@ build/
 dist/
 wheels/
 *.egg-info
-src/abcreate/util/_version.py
+src/abcreate/_version.py
 
 # Virtual environments
 .venv

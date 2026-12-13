@@ -8,7 +8,7 @@ from enum import Enum
 from pathlib import Path
 
 from abcreate.bundle import Bundle
-from abcreate.util.version import VERSION
+from abcreate.version import VERSION
 
 log = logging.getLogger("main")
 

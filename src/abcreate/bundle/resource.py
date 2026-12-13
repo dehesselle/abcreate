@@ -10,7 +10,7 @@ from typing import Callable, List, Optional, Tuple
 
 from pydantic_xml import BaseXmlModel, attr
 
-from abcreate.util.linkedobject import path_relative_to
+from abcreate.path import path_relative_to
 
 log = logging.getLogger("resource")
 
