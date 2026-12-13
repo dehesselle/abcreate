@@ -4,7 +4,6 @@
 
 import logging
 import re
-import shlex
 import subprocess
 from enum import Enum
 from pathlib import Path
@@ -70,14 +69,13 @@ class LinkedObject:
         else:
             return path
 
-    def _otool(self, args: str) -> List[str]:
+    def _otool(self, *args: str) -> List[str]:
         """Run ``otool`` and return its output.
 
         Parameters
         ----------
-        args : str
-            The arguments for the ``otool`` command. This includes options
-            and filename.
+        *args : str
+            The arguments for the ``otool`` command.
 
         Returns
         -------
@@ -86,27 +84,27 @@ class LinkedObject:
         """
         try:
             sp = subprocess.run(
-                shlex.split(f"/usr/bin/otool {args} {self.path}"),
+                ["/usr/bin/otool", *args, self.path],
                 capture_output=True,
                 encoding="utf-8",
             )
             sp.check_returncode()
             return sp.stdout.splitlines()
         except subprocess.CalledProcessError:
-            log.error(f"otool {args} failed for {self.path}")
+            log.error(f"otool {' '.join(args)} failed for {self.path}")
             return list()
 
-    def _install_name_tool(self, args: str) -> list:
+    def _install_name_tool(self, *args: str) -> list:
         try:
             sp = subprocess.run(
-                shlex.split(f"/usr/bin/install_name_tool {args} {self.path}"),
+                ["/usr/bin/install_name_tool", *args, self.path],
                 capture_output=True,
                 encoding="utf-8",
             )
             sp.check_returncode()
             return sp.stdout.splitlines()
         except subprocess.CalledProcessError:
-            log.error(f"install_name_tool {args} failed for {self.path}")
+            log.error(f"install_name_tool {' '.join(args)} failed for {self.path}")
             return list()
 
     @property
@@ -116,7 +114,7 @@ class LinkedObject:
 
     @install_name.setter
     def install_name(self, install_name: str):
-        self._install_name_tool(f"-id {install_name}")
+        self._install_name_tool("-id", install_name)
 
     @property
     def rpaths(self) -> List[Path]:
@@ -142,13 +140,13 @@ class LinkedObject:
                 LinkedObject.resolved_rpaths[rpath] = None
 
     def add_rpath(self, rpath: str):
-        self._install_name_tool(f"-add_rpath {rpath}")
+        self._install_name_tool("-add_rpath", rpath)
 
     def change_one_dependant_install_name(self, install_name: str):
         if libs := [
             lib for lib in self.depends_on() if Path(install_name).name in str(lib)
         ]:
-            self._install_name_tool(f"-change {libs[0]} {install_name}")
+            self._install_name_tool("-change", str(libs[0]), install_name)
 
     def change_dependent_install_names(self, install_name: Path, lib_dir: Path):
         # Create a list of of all libraries in lib_dir and in the first level
@@ -172,12 +170,12 @@ class LinkedObject:
                     # nothing to do if the reference is already correct
                     continue
                 self._install_name_tool(
-                    f"-change {dependent_library} {desired_install_name}"
+                    "-change", str(dependent_library), str(desired_install_name)
                 )
 
     def clear_rpath(self):
         for rpath in self.rpaths:
-            self._install_name_tool(f"-delete_rpath {rpath}")
+            self._install_name_tool("-delete_rpath", str(rpath))
 
     def depends_on(self, exclude_system: bool = False) -> List[Path]:
         result = list()
