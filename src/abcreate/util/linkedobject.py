@@ -117,18 +117,20 @@ class LinkedObject:
         self._install_name_tool("-id", install_name)
 
     @property
-    def rpaths(self) -> List[Path]:
+    def rpaths(self) -> List[str]:
+        # Strings instead of Path objects because Path drops a trailing slash
+        # (e.g. "@loader_path/"), but install_name_tool needs the exact value.
         result = list()
         line_iter = iter(self._otool("-l"))
         for line in line_iter:
             if re.match(r"\s+cmd LC_RPATH", line):
                 next(line_iter)
                 if match := re.match(r"\s+path (.+) \(offset.+", next(line_iter)):
-                    result.append(Path(match.group(1)))
+                    result.append(match.group(1))
         return result
 
     def populate_resolved_rpaths(self) -> None:
-        for rpath in self.rpaths:
+        for rpath in map(Path, self.rpaths):
             if rpath.parts[0] in (
                 LinkedObject.RelativeLinkPath.LOADER_PATH.value,
                 LinkedObject.RelativeLinkPath.EXECUTABLE_PATH.value,
@@ -175,7 +177,7 @@ class LinkedObject:
 
     def clear_rpath(self):
         for rpath in self.rpaths:
-            self._install_name_tool("-delete_rpath", str(rpath))
+            self._install_name_tool("-delete_rpath", rpath)
 
     def depends_on(self, exclude_system: bool = False) -> List[Path]:
         result = list()
