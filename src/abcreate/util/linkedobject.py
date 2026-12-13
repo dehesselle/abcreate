@@ -138,6 +138,8 @@ class LinkedObject:
                 LinkedObject.resolved_rpaths[
                     (self.path.parent / "/".join(rpath.parts[1:])).resolve()
                 ] = None
+            elif rpath.is_absolute():
+                LinkedObject.resolved_rpaths[rpath] = None
 
     def add_rpath(self, rpath: str):
         self._install_name_tool(f"-add_rpath {rpath}")
