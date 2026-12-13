@@ -7,6 +7,8 @@ import re
 import subprocess
 from enum import Enum
 from pathlib import Path
+from shutil import copy
+from tempfile import TemporaryDirectory
 from typing import Dict, List, Set
 
 from .path import path_relative_to
@@ -47,6 +49,7 @@ class LinkedObject:
 
     def __init__(self, path: Path):
         self.path = path
+        self._signature_checked = False
         self.populate_resolved_rpaths()
 
     def _make_absolute(self, path: Path) -> Path:
@@ -94,7 +97,60 @@ class LinkedObject:
             log.error(f"otool {' '.join(args)} failed for {self.path}")
             return list()
 
+    def _ensure_linker_signature(self) -> None:
+        """Replace an ad-hoc signature with a linker signature.
+
+        On arm64 every binary needs a valid signature. The linker signs what it
+        links ("linker-signed") and install_name_tool keeps those signatures
+        valid. Other signatures, e.g. the plain ad-hoc ones of conda packages,
+        are invalidated by install_name_tool. So we turn them into linker
+        signatures before the first change. Unsigned binaries (x86_64) stay
+        unsigned.
+        """
+        if self._signature_checked:
+            return
+        self._signature_checked = True
+
+        sp = subprocess.run(
+            ["/usr/bin/codesign", "--display", "--verbose", self.path],
+            capture_output=True,
+            encoding="utf-8",
+        )
+        if sp.returncode != 0:
+            log.debug(f"not signed: {self.path}")
+            return
+        # codesign writes this to stderr:
+        # "CodeDirectory v=20400 size=682 flags=0x2(adhoc) hashes=15+2 ..."
+        match = re.search(r"flags=0x[0-9a-f]+\(([^)]*)\)", sp.stderr)
+        if match and "linker-signed" in match.group(1).split(","):
+            return
+
+        log.debug(f"replacing signature with linker signature: {self.path}")
+        # Sign a copy outside the bundle to prevent codesign from treating
+        # the main executable as the whole bundle.
+        with TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir) / self.path.name
+            copy(self.path, tmp_path)
+            try:
+                subprocess.run(
+                    [
+                        "/usr/bin/codesign",
+                        "--force",
+                        "--sign",
+                        "-",
+                        "--options",
+                        "linker-signed",
+                        tmp_path,
+                    ],
+                    capture_output=True,
+                    encoding="utf-8",
+                ).check_returncode()
+                copy(tmp_path, self.path)
+            except subprocess.CalledProcessError:
+                log.error(f"failed to replace signature for {self.path}")
+
     def _install_name_tool(self, *args: str) -> list:
+        self._ensure_linker_signature()
         try:
             sp = subprocess.run(
                 ["/usr/bin/install_name_tool", *args, self.path],
