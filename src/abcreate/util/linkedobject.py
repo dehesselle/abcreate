@@ -201,6 +201,11 @@ class LinkedObject:
     ) -> List[Path]:
         for direct_dependency in self.depends_on(exclude_system):
             direct_dependency = self._make_absolute(direct_dependency)
+            if LinkedObject.is_relative_path(
+                direct_dependency, LinkedObject.RelativeLinkPath.RPATH.value
+            ) and not LinkedObject.is_framework(direct_dependency):
+                # failed to resolve (already logged), nothing to recurse into
+                continue
             if direct_dependency not in _dependencies:
                 _dependencies.append(direct_dependency)
                 for transitive_dependency in LinkedObject(
