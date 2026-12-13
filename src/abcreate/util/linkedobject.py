@@ -197,8 +197,10 @@ class LinkedObject:
         return result
 
     def flattened_dependency_tree(
-        self, exclude_system: bool = False, _dependencies=list()
+        self, exclude_system: bool = False, _dependencies: List[Path] | None = None
     ) -> List[Path]:
+        if _dependencies is None:
+            _dependencies = list()
         for direct_dependency in self.depends_on(exclude_system):
             direct_dependency = self._make_absolute(direct_dependency)
             if LinkedObject.is_relative_path(
