@@ -52,7 +52,12 @@ class Executable(BaseXmlModel):
                         )
                         pass
                     else:
-                        library.install(bundle_dir, install_prefix)
+                        # pull_dependencies=False
+                        #     we are already inside the flattened tree, no need to pull the
+                        #     library's dependencies again
+                        library.install(
+                            bundle_dir, install_prefix, pull_dependencies=False
+                        )
 
                 # adjust install names
                 frameworks_dir = bundle_dir / "Contents" / "Frameworks"

@@ -20,7 +20,13 @@ class Library(BaseXmlModel):
     def is_framework(self) -> bool:
         return any(".framework" in part for part in self.source_path.parts)
 
-    def install(self, bundle_dir: Path, install_prefix: Path, flatten: bool = False):
+    def install(
+        self,
+        bundle_dir: Path,
+        install_prefix: Path,
+        flatten: bool = False,
+        pull_dependencies: bool = True,
+    ):
         target_dir = bundle_dir / "Contents" / "Frameworks"
         if not target_dir.exists():
             log.debug(f"creating {target_dir}")
@@ -45,19 +51,24 @@ class Library(BaseXmlModel):
                     log.debug(f"copy {source_path} to {target_path}")
                     copy(source_path, target_path)
 
-                    # pull in dependencies
-                    linked_object = LinkedObject(source_path)
-                    for path in linked_object.flattened_dependency_tree(
-                        exclude_system=True
-                    ):
-                        library = Library(source_path=path)
-                        if library.is_framework:
-                            # frameworks are taken care of separately
-                            log.debug(
-                                f"intentionally skipping framework library {library.source_path}"
-                            )
-                        else:
-                            library.install(bundle_dir, install_prefix)
+                    if pull_dependencies:
+                        linked_object = LinkedObject(source_path)
+                        for path in linked_object.flattened_dependency_tree(
+                            exclude_system=True
+                        ):
+                            library = Library(source_path=path)
+                            if library.is_framework:
+                                # frameworks are taken care of separately
+                                log.debug(
+                                    f"intentionally skipping framework library {library.source_path}"
+                                )
+                            else:
+                                # pull_dependencies=False
+                                #     we are already inside the flattened tree, no
+                                #     need to pull the library's dependencies again
+                                library.install(
+                                    bundle_dir, install_prefix, pull_dependencies=False
+                                )
 
                     # adjust install names
                     linked_object = LinkedObject(target_path)

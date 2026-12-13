@@ -8,7 +8,7 @@ import shlex
 import subprocess
 from enum import Enum
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Set
 
 from .path import path_relative_to
 
@@ -197,10 +197,16 @@ class LinkedObject:
         return result
 
     def flattened_dependency_tree(
-        self, exclude_system: bool = False, _dependencies: List[Path] | None = None
+        self, exclude_system: bool = False, _visited: Set[Path] | None = None
     ) -> List[Path]:
-        if _dependencies is None:
-            _dependencies = list()
+        """Return all dependencies, each one listed after its own dependencies.
+
+        This order allows installing the libraries one by one: when a library
+        is installed, its dependencies are already there.
+        """
+        if _visited is None:
+            _visited = set()
+        result = list()
         for direct_dependency in self.depends_on(exclude_system):
             direct_dependency = self._make_absolute(direct_dependency)
             if LinkedObject.is_relative_path(
@@ -208,14 +214,12 @@ class LinkedObject:
             ) and not LinkedObject.is_framework(direct_dependency):
                 # failed to resolve (already logged), nothing to recurse into
                 continue
-            if direct_dependency not in _dependencies:
-                _dependencies.append(direct_dependency)
-                for transitive_dependency in LinkedObject(
-                    direct_dependency
-                ).flattened_dependency_tree(
-                    exclude_system,
-                    _dependencies,
-                ):
-                    if transitive_dependency not in _dependencies:
-                        _dependencies.append(transitive_dependency)
-        return _dependencies
+            if direct_dependency not in _visited:
+                _visited.add(direct_dependency)
+                result.extend(
+                    LinkedObject(direct_dependency).flattened_dependency_tree(
+                        exclude_system, _visited
+                    )
+                )
+                result.append(direct_dependency)
+        return result
